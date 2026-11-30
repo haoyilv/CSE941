@@ -1,0 +1,162 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.66in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,booktabs,amsmath,array,enumitem,hyperref,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=blue}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{5pt}
+\setlist[itemize]{nosep,leftmargin=1.5em}
+\newcommand{\sect}[1]{\vspace{4pt}\textbf{\large #1}\par}
+\begin{document}
+\begin{center}
+{\Large\bfseries HousingQA: Reasoning with Complete Annotated Statutes}\\[4pt]
+Haoyi Lyu \quad CSE 941 \quad 30 November 2026\\
+Contribution to Multi-Hop Legal Retrieval and Statutory Reasoning
+\end{center}
+
+\sect{1. Introduction and motivation}
+Legal questions can depend on definitions, exceptions, procedural conditions, and rules distributed across provisions. An answer can fail because evidence is missing or because the model misinterprets evidence it receives. We first build retrieval and trained-classifier baselines, then focus on the second problem. Our central question is whether an LLM can answer faithfully when every released annotated excerpt is supplied, and whether explanation prompts or a second review improve performance.
+
+Our strongest observed configuration is Gemma with an answer-review pass, at 79.96\% accuracy and 77.71\% Yes-class F1. Direct Gemma reaches 79.74\% and 76.46\%. Review corrects 32 errors and introduces 29 errors. This small net gain motivates examining individual reasoning failures and the precision--recall trade-off.
+
+\sect{2. Problem definition and example}
+Let $q$ be a natural-language housing-law question, $j$ its jurisdiction, and $C_j$ the statute corpus for that jurisdiction. The broader system maps $(q,j,C_j)$ to selected evidence $E$ and a binary answer $y\in\{\mathrm{Yes},\mathrm{No}\}$. In our final reasoning experiments, input is $X=(j,q,E^*)$, where $E^*$ is the complete list of annotated statute excerpts released for that question. Output is $\hat y$, optionally accompanied by a cited explanation. Review takes $(j,q,E^*,\hat y_0)$ and produces a revised answer $\hat y_1$.
+
+For example, question 185 asks whether Michigan law specifies a minimum time before a nonpayment eviction filing. The supplied excerpt, MICH. COMP. LAWS \S 554.134(2), permits termination with a written seven-day notice to quit. The released label is Yes. A successful explanation connects the notice period to the question's pre-eviction timeframe. Other cases distinguish that timeframe from a pre-notice grace period, illustrating why question interpretation must be checked alongside label accuracy.
+
+\sect{3. Data and evaluation protocol}
+We downloaded the public \texttt{reglab/housing\_qa} release [1]. It adapts the Legal Services Corporation's eviction-law research and provides questions, jurisdictions, binary labels, annotated excerpts, and occasional caveats. Our loaded annotated collection has \textbf{6,853 questions, 226 question groups, and 48 represented jurisdictions}. The associated retrieval corpus has approximately 1.84 million statute passages. We use the released question and statute ZIP files.
+
+The authors designate these questions as an evaluation collection. For the course's training requirement, we create an internal group-disjoint split: \textbf{5,476 training questions in 181 groups and 1,377 test questions in 45 groups}, using seed 20261103. Training contains 1,868 Yes and 3,608 No labels. Test contains 546 Yes and 831 No labels, giving a majority-No accuracy of 60.35\%. All compared conditions use the same test IDs. Only the linear classifiers train on the training partition.
+
+The generation experiments use all annotated excerpts without passage-count or character truncation. Every prompt is checked against an 8,192-token ceiling and rejected if too long. New Qwen prompts peak at 6,176 tokens, and Gemma review peaks at 6,242. Complete released annotations can still omit definitions or referenced text. Excerpt count is therefore a context-size descriptor, rather than a validated number of reasoning hops.
+
+\newpage
+\sect{4. Backbone models and adaptation}
+We use local instruction-tuned \textbf{Gemma 4 26B A4B} and \textbf{Qwen3-30B-A3B-Instruct-2507}. The Qwen checkpoint revision is \texttt{0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe}. Backbones remain frozen. Initial learning uses standardized 2,816-dimensional Gemma final-token hidden states with a trainable linear head,
+\[
+ z=\operatorname{Gemma}(X)_{\mathrm{last}},\qquad
+ p(y=\mathrm{Yes}\mid X)=\sigma(w^\top\operatorname{standardize}(z)+b).
+\]
+Standardization fits the training partition. The classifier uses binary cross-entropy and AdamW for 100 epochs, learning rate 0.01 and weight decay 0.01. Three heads learn from question-only, bounded BM25, or complete annotated inputs.
+
+The answer-generation experiments use zero-shot instructions with greedy decoding. Gemma's thinking mode is disabled. The selected Qwen Instruct release supports its non-thinking mode. Adaptation consists of prompt design and, for review, an additional model call. No labeled demonstrations enter generation prompts.
+
+\sect{5. Overall design, prompts, and variations}
+\begin{center}
+\begin{tikzpicture}[node distance=8mm,>=Latex,
+ box/.style={draw,rounded corners,align=center,font=\small,minimum height=10mm,text width=31mm}]
+\node[box] (input) {Jurisdiction + question\\Complete excerpts};
+\node[box,right=of input] (llm) {Frozen Gemma\\or Qwen};
+\node[box,right=of llm] (answer) {Binary answer\\Optional explanation};
+\node[box,right=of answer] (review) {Gemma review\\Revised answer};
+\draw[->] (input)--(llm);
+\draw[->] (llm)--(answer);
+\draw[->] (answer)--(review);
+\draw[->] (input.south) -- ++(0,-6mm) -| (review.south);
+\end{tikzpicture}
+\end{center}
+
+Each learning example pairs jurisdiction, question, and the selected evidence with a Yes/No label. Evidence appears as numbered excerpts with citations. The same question text and released excerpts enter both backbones.
+
+\textbf{Direct} asks for one line, \texttt{Final answer: Yes} or \texttt{Final answer: No}, with a 64-token generation cap.
+
+\textbf{Answer-first structured} requests the answer on the first line, then \texttt{Rule}, \texttt{Application}, and \texttt{Evidence gap}. It asks the model to identify definitions, exceptions, and references, with at most 120 words and a 384-token cap.
+
+\textbf{Evidence-first} requests a short examination of actor, action, procedural stage, scope, definitions, and exceptions before the final answer on the last line. It asks the model to consider evidence for and against the proposition, allowing composition across excerpts. Its cap is 384 tokens.
+
+\textbf{Answer review} supplies Gemma's direct Yes/No prediction with the same question and evidence. The reviewer checks conditions, exceptions, definitions, and stage, then keeps or revises the proposal. It is reminded that a question asking whether a rule exists can be satisfied by a qualifying situation, while explicit-terminology questions require their specified wording. The review cap is 384 tokens. The gold label is used only by the scorer. The final deployment of this variation needs two model calls.
+
+Earlier retrieval experiments use same-jurisdiction BM25 top ten, capped to 400 characters per passage. A two-round variation reads five passages, generates a follow-up query, and adds five new passages before the same structured answer prompt. This provides context for the final complete-evidence study.
+
+\sect{6. Implementation and computational resources}
+Implementation uses Python, PyTorch 2.7.1+cu126, Transformers 5.19.0, Accelerate, and Slurm on MSU HPCC under the wang-compbio allocation. Generation runs on one NVIDIA A100-SXM4 80 GB per task with BF16 weights, eight requested CPU cores, and 128 GB host memory. New runs record device placement, token lengths, configuration hashes, responses, and generation times. Qwen direct generation takes 11.5 minutes for 1,377 questions; its explanation conditions take about 177 minutes each. Gemma review adds about 157 minutes to cached direct predictions. These are single-run generation timings, excluding loading and queueing. We used campus GPU resources and local models, with no API charges. Monetary cluster cost was not measured.
+
+Code, Slurm jobs, per-question predictions, summary files, and the bilingual 50-error/10-correct case review are available in \url{https://github.com/haoyilv/CSE941}. The final materials are under \texttt{reports/} and \texttt{results/}.
+
+\newpage
+\sect{7. Results}
+Metrics are accuracy, Yes-class precision, recall, and F1. Malformed predictions count as wrong. Each of the seven complete-evidence generation conditions has 1,377 unique outputs covering exactly the test IDs, with zero malformed outputs. New Qwen and Gemma-review generations finish below their output caps.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Complete annotated evidence & Correct & Acc. & Yes P & Yes R & Yes F1\\
+\midrule
+Gemma direct & 1,098 & 79.74 & 70.89 & 82.97 & 76.46\\
+Gemma answer-first & 1,065 & 77.34 & 66.12 & 87.91 & 75.47\\
+Gemma evidence-first & 1,085 & 78.79 & 75.92 & 68.13 & 71.81\\
+\textbf{Gemma answer review} & \textbf{1,101} & \textbf{79.96} & 69.51 & 88.10 & \textbf{77.71}\\
+\midrule
+Qwen direct & 945 & 68.63 & 56.64 & 89.01 & 69.23\\
+Qwen answer-first & 909 & 66.01 & 54.45 & 87.36 & 67.09\\
+Qwen evidence-first & 1,042 & 75.67 & 71.49 & 64.29 & 67.70\\
+\bottomrule
+\end{tabular}
+\end{center}
+All rates in this table are percentages. Gemma achieves higher accuracy in each matched prompt condition. Evidence-first prompting shifts both models toward fewer Yes predictions. For Qwen, accuracy increases 7.04 points over direct answering, while Yes F1 falls 1.54 points. Thus accuracy alone would hide an important loss in positive-class recall.
+
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Gemma complete-evidence condition & TP & TN & FP & FN\\
+\midrule
+Direct & 453 & 645 & 186 & 93\\
+Evidence-first & 372 & 713 & 118 & 174\\
+Answer review & 481 & 620 & 211 & 65\\
+\bottomrule
+\end{tabular}
+\end{center}
+Gemma review increases Yes recall and introduces additional false Yes answers. Its 32 corrected and 29 newly incorrect answers give a net gain of three, or \textbf{0.22 accuracy points}. A paired bootstrap resampling the 45 question groups (2,000 replicates, seed 941) gives a 95\% accuracy-difference interval of \textbf{[-1.73, +2.30] points}. The observed improvement is compatible with sampling variation. We report it as exploratory, since the internal test set was inspected during method development.
+
+\textbf{Initial trained models.} The earlier frozen-feature experiments show a train--test generalization gap.
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Frozen Gemma vector + trained head & Train acc. & Test acc. & Test Yes F1\\
+\midrule
+Question only & 89.72 & 66.74 & 52.49\\
+Bounded BM25 excerpts & 91.76 & 68.99 & 58.66\\
+Complete annotated excerpts & 89.92 & 69.64 & 60.19\\
+\bottomrule
+\end{tabular}
+\end{center}
+Direct generation with complete evidence exceeds the trained feature-head baseline in this experiment. This motivates evaluating generated legal answers as well as frozen representations.
+
+\textbf{Retrieval context.} Direct Gemma reaches 61.87\% with question-only input and 67.76\% with bounded BM25 evidence. Complete evidence reaches 79.74\%, but evidence selection and passage length both change. Under the same structured answer prompt, two-round BM25 improves accuracy from 66.59\% to 66.96\%. At-least-one annotated-ID coverage rises from 39.65\% to 47.93\%, and all-annotated-ID coverage from 16.49\% to 20.77\%. Better ID coverage yields little answer gain in this setup.
+
+\newpage
+\sect{8. Case review and limitations}
+We conduct a \textbf{Codex-assisted, provisional review} of 50 errors and ten correct answers from the Gemma review condition. Sampling uses seed 941 and cases with at most 1,800 characters of released excerpts, retaining the full eligible text. The 50 errors comprise 15 regressions and 35 persistent errors; correct cases comprise five fixes and five unchanged correct answers. This targets inspectable cases and answer changes. Counts describe the sample, and human legal adjudication remains necessary.
+
+Of the 50 reviewed errors, 26 show apparent unsupported inference, logical/wording mistakes, or procedure confusion. The remaining 24 have unresolved question scope, taxonomy, label interpretation, or missing legal context. Among the ten label-correct cases, eight have substantially supported explanations and two have weak reasoning.
+
+\textbf{Concrete failures.} In case 5384, the model acknowledges that publication is absent but answers Yes to publication \emph{and} certified mail because certified mail is present. In 6422, the question accepts any of several instructions, including appearing in court. The excerpt commands appearance, but the model rejects Yes because other listed alternatives are absent. In 7457, an automatic appeal stay subject to a bond condition is mistaken for a requirement to request the stay. In 2685, the model equates immigration status with national origin without establishing that link in the excerpts.
+
+\textbf{Scope and faithfulness.} Several officer-of-the-court questions list sheriffs or constables in their evidence. Their mapping to the question's broader role category needs a benchmark definition. Partial-payment cases carry caveats explicitly stating that full versus partial payment is unspecified. These warrant adjudication before being counted as demonstrated model reasoning failures. Case 6453 matches the Yes label after review but uses a complaint-content rule to answer a summons-content question without establishing the connection. Correct labels can therefore conceal weak support.
+
+The two-pass review is generated by the same backbone, so errors can persist or be reinforced. Citation numbers permit inspection but do not verify entailment. Annotated evidence can omit cross-references and scope-defining lead-ins. We evaluate one internal split, one decoding run per condition, and two backbones, with possible pretrained exposure to public material. A separate development partition and untouched evaluation are needed for confirmatory method selection. The current experiment does not establish accuracy gains specifically on a validated multi-hop subset.
+
+\sect{9. Related work and published results}
+Zheng et al. [1] introduce Housing Statute QA and compare lexical, dense, and reasoning-expanded retrieval. Their Table 34 reports GPT-4o-mini accuracy of 71.71\% with E5-Mistral retrieval plus structured query expansion and 77.98\% with gold evidence. Their Table 33 reports 75.27\% for Llama-3-8B-Instruct with gold evidence. Our 79.96\% uses a smaller, internally selected evaluation partition, a different backbone, and a different protocol. These scores provide context without supporting a benchmark ranking.
+
+LegalBench-RAG [2] emphasizes precise legal-span retrieval. Holzenberger and Van Durme [3] link symbolic statutory reasoning to information extraction and show that downstream reasoning depends on extraction quality. Our structured prompts produce natural-language explanations; executable formal verification remains an extension. IRCoT [4] interleaves partial reasoning with retrieval because later evidence needs depend on earlier deductions. Our fixed two-round BM25 procedure tests a related motivation with a simpler controller.
+
+\sect{10. Conclusion}
+Providing complete annotated statutes yields a substantially stronger diagnostic result than question-only or bounded retrieval input in our setup. Backbone choice and prompt order change the precision--recall balance. Gemma with answer review has the best observed accuracy and Yes F1, but its net accuracy gain is small and statistically inconclusive. The next improvement should check explicit claim support, preserve conjunctions and quantifiers, and adjudicate ambiguous labels before tuning a verifier on a separate development set.
+
+\vspace{2pt}
+\footnotesize
+\textbf{References}\par
+[1] Zheng et al. 2025. \emph{A Reasoning-Focused Legal Retrieval Benchmark}. CS\&Law.
+\href{https://doi.org/10.1145/3709025.3712219}{doi:10.1145/3709025.3712219}. Data:
+\url{https://huggingface.co/datasets/reglab/housing_qa}.\par
+[2] Pipitone and Houir Alami. 2024. \emph{LegalBench-RAG}. \href{https://arxiv.org/abs/2408.10343}{arXiv:2408.10343}.\par
+[3] Holzenberger and Van Durme. 2023. \emph{Connecting Symbolic Statutory Reasoning with Legal Information Extraction}. NLLP.
+\href{https://aclanthology.org/2023.nllp-1.12/}{ACL Anthology}.\par
+[4] Trivedi et al. 2023. \emph{Interleaving Retrieval with Chain-of-Thought Reasoning for Knowledge-Intensive Multi-Step Questions}. ACL.
+\href{https://aclanthology.org/2023.acl-long.557/}{ACL Anthology}.
+\end{document}

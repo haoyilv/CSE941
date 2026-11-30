@@ -1,0 +1,26 @@
+{
+  "n": 1377,
+  "correct": 1042,
+  "accuracy": 0.756717501815541,
+  "invalid_or_missing": 0,
+  "label_counts": {
+    "Yes": 546,
+    "No": 831
+  },
+  "model_requested": [
+    "Qwen/Qwen3-30B-A3B-Instruct-2507"
+  ],
+  "mode": [
+    "one_shot/gold/evidence_first"
+  ],
+  "yes_precision": 0.714867617107943,
+  "yes_recall": 0.6428571428571429,
+  "yes_f1": 0.6769527483124397,
+  "balanced_accuracy": 0.7371927110194259,
+  "confusion": {
+    "tp": 351,
+    "tn": 691,
+    "fp": 140,
+    "fn_or_invalid_yes": 195
+  }
+}

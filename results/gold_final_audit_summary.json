@@ -1,0 +1,48 @@
+{
+  "reviewer": "Codex-assisted evidence review, provisional annotations requiring human legal adjudication",
+  "seed": 941,
+  "eligibility": "Total released statute-excerpt length at most 1800 characters",
+  "sampling": {
+    "regression": 15,
+    "persistent_error": 35,
+    "fixed": 5,
+    "both_correct": 5
+  },
+  "purpose": "Targeted diagnosis, no population prevalence estimates",
+  "error_dispositions": {
+    "reasoning_error": 26,
+    "uncertain_scope": 24
+  },
+  "error_categories": {
+    "unsupported_assumption": 2,
+    "role_taxonomy": 8,
+    "procedural_condition": 1,
+    "conjunction_and_term": 5,
+    "unsupported_equivalence": 3,
+    "procedural_stage": 1,
+    "condition_substitution": 1,
+    "court_name_equivalence": 3,
+    "partial_payment_scope": 3,
+    "missing_cross_reference": 2,
+    "remedy_vs_defense": 1,
+    "statutory_ground_scope": 1,
+    "notice_vs_lateness": 2,
+    "question_polarity": 1,
+    "cure_timing": 1,
+    "quantifier_scope": 5,
+    "missing_statutory_scope": 1,
+    "disjunction_misread": 1,
+    "threshold_misread": 1,
+    "missing_hierarchy_context": 1,
+    "ground_scope": 1,
+    "remedy_equivalence": 1,
+    "summons_vs_complaint": 1,
+    "apparent_label_tension": 1,
+    "abatement_scope": 1,
+    "missing_court_context": 1
+  },
+  "correct_dispositions": {
+    "supported": 8,
+    "weak_reasoning": 2
+  }
+}

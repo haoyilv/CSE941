@@ -23,6 +23,9 @@ def load_retrieval(path: Path | None) -> dict[int, dict]:
 
 
 def parse_answer(text: str) -> str | None:
+    first_line = re.search(r"(?im)^\s*Final answer\s*:\s*(Yes|No)\b", text)
+    if first_line:
+        return first_line.group(1).capitalize()
     matches = re.findall(r"Final answer\s*:\s*(Yes|No)\b", text, flags=re.I)
     if matches:
         return matches[-1].capitalize()

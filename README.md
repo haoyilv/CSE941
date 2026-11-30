@@ -1,5 +1,50 @@
 # CSE941 Step 4: Housing Statute QA
 
+## Final complete-evidence study — 30 November 2026
+
+The [four-page final report](reports/final_report.pdf) covers the task, input and
+output, data, training, architecture, prompts, resources, results, related work,
+and limitations. The [bilingual 50-error / 10-correct case review](reports/gold_final_audit.html)
+includes the supplied excerpts, model responses, and provisional Codex-assisted
+annotations. Human legal adjudication remains necessary.
+
+All final generation comparisons use the same 1,377 internal test questions and
+complete released annotated excerpts. Rates below are percentages.
+
+| Backbone and prompt | Accuracy | Yes precision | Yes recall | Yes F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Gemma direct | 79.74 | 70.89 | 82.97 | 76.46 |
+| Gemma answer-first explanation | 77.34 | 66.12 | 87.91 | 75.47 |
+| Gemma evidence-first explanation | 78.79 | 75.92 | 68.13 | 71.81 |
+| Gemma review of direct answer | 79.96 | 69.51 | 88.10 | 77.71 |
+| Qwen direct | 68.63 | 56.64 | 89.01 | 69.23 |
+| Qwen answer-first explanation | 66.01 | 54.45 | 87.36 | 67.09 |
+| Qwen evidence-first explanation | 75.67 | 71.49 | 64.29 | 67.70 |
+
+Gemma review fixes 32 answers and breaks 29, a net gain of three. The paired
+question-group bootstrap interval for accuracy change is [-1.73, +2.30]
+percentage points. This is an exploratory result on an internal split inspected
+during development.
+
+The audit targets cases with at most 1,800 characters of released excerpts and
+samples 15 regressions, 35 persistent errors, five fixes, and five unchanged
+correct answers using seed 941. Its counts describe that sample. See
+[`results/gold_final_audit_summary.json`](results/gold_final_audit_summary.json).
+
+With the public question ZIP at `../questions.json.zip`, recompute the final
+comparisons and rebuild the case-review page with:
+
+```bash
+python3 scripts/compare_gold_reasoning.py --include-qwen --include-verify
+python3 scripts/make_gold_audit.py
+pdflatex -interaction=nonstopmode -halt-on-error -output-directory reports reports/final_report.tex
+```
+
+The Qwen preparation and generation jobs are `jobs/prepare_qwen.sbatch` and
+`jobs/qwen_gold_reasoning.sbatch`. Gemma review uses
+`jobs/gemma_gold_verify.sbatch`. Model weights and the full retrieval corpus
+are downloaded separately. The earlier course stages follow below.
+
 This repository contains our HousingQA data reader and an initial **trained**
 Yes/No model. It uses a frozen Gemma 4 26B A4B backbone to represent each
 question, then trains a PyTorch linear classifier on those vectors. The public
@@ -98,13 +143,15 @@ statutes, or complete annotated excerpts. A structured prompt additionally
 asks for the controlling rule, its application, and evidence gaps. The first
 three direct-answer conditions are complete: **61.9%** without evidence,
 **67.8%** with one-shot BM25 evidence, and **79.7%** with complete annotated
-excerpts. The structured-answer conditions are still running. These numbers
-are distinct from the trained linear-probe results above.
+excerpts. The completed structured conditions score **66.6%** with BM25 and
+**77.3%** with complete annotations. These numbers are distinct from the
+trained linear-probe results above.
 
 `scripts/generate_followup_queries.py` reads the first five BM25 statutes and
 asks Gemma for a targeted second search. `scripts/retrieve_followup.py`
 combines five first-hop and five new second-hop statutes. On the test questions,
 the number with at least one annotated ID in the ten passages increased from
 546 to 660; the number with all annotated IDs increased from 227 to 286.
-The effect on final answer accuracy is still being evaluated. The scripts and
-Slurm job files in `jobs/` reproduce these experiments on HPCC.
+With the same structured prompt, final accuracy changes from **66.6%** to
+**67.0%**, with 69 fixes and 64 regressions. The scripts and Slurm job files
+in `jobs/` reproduce these experiments on HPCC.

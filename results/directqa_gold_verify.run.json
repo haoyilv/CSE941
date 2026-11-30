@@ -1,0 +1,15 @@
+{
+  "model_id": "google/gemma-4-26B-A4B-it",
+  "model_family": "gemma",
+  "torch_version": "2.7.1+cu126",
+  "cuda_version": "12.6",
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "gpu_memory_bytes": 85118156800,
+  "device_map": {
+    "": "cuda:0"
+  },
+  "do_sample": false,
+  "max_new_tokens": 384,
+  "max_input_tokens": 8192,
+  "model_config_sha256": "ed0c1eb3633de771906e9ba004a44cc5635bcc06ee2062077c3d2e88a50707d3"
+}

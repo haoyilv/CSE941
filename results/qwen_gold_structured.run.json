@@ -1,0 +1,15 @@
+{
+  "model_id": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+  "model_family": "qwen",
+  "torch_version": "2.7.1+cu126",
+  "cuda_version": "12.6",
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "gpu_memory_bytes": 85118156800,
+  "device_map": {
+    "": "cuda:0"
+  },
+  "do_sample": false,
+  "max_new_tokens": 384,
+  "max_input_tokens": 8192,
+  "model_config_sha256": "a1ee086a68d0cbfc87316da00ba4b8507bd1292978108e2496201a30a450f438"
+}

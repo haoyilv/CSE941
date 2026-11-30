@@ -1,0 +1,46 @@
+{
+  "sample": "course-internal group-disjoint test split",
+  "retrieval_any_annotated_id": {
+    "gained": 184,
+    "lost": 70,
+    "net_gain": 114,
+    "a_count": 546,
+    "b_count": 660,
+    "n": 1377
+  },
+  "retrieval_all_annotated_ids": {
+    "gained": 97,
+    "lost": 38,
+    "net_gain": 59,
+    "a_count": 227,
+    "b_count": 286,
+    "n": 1377
+  },
+  "answer_accuracy": {
+    "gained": 69,
+    "lost": 64,
+    "net_gain": 5,
+    "a_count": 917,
+    "b_count": 922,
+    "n": 1377
+  },
+  "answer_by_retrieval_change": {
+    "newly_any_hit": {
+      "n": 184,
+      "one_shot_correct": 132,
+      "iterative_correct": 141
+    },
+    "lost_any_hit": {
+      "n": 70,
+      "one_shot_correct": 44,
+      "iterative_correct": 45
+    },
+    "unchanged_any_hit": {
+      "n": 1123,
+      "one_shot_correct": 741,
+      "iterative_correct": 736
+    }
+  },
+  "method": "First 5 BM25 statutes, LLM generated follow-up query from those statutes, 5 new BM25 statutes, then structured answer over up to 10 statutes.",
+  "caveat": "Annotated ID overlap is an imperfect proxy for decisive evidence. Both final answer conditions use the same structured prompt and 400-character passage cap."
+}

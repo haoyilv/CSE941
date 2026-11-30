@@ -69,16 +69,16 @@ def main() -> None:
                        "mean_input_tokens": sum(rows[idx]["input_tokens"] for idx in ids)/len(ids),
                        "mean_output_tokens": sum(rows[idx]["output_tokens"] for idx in ids)/len(ids)}
         if "structured" in name:
-            valid_citation = unsupported_number = uncertainty = 0
+            valid_citation = unsupported_number = evidence_gap = 0
             for idx in ids:
                 row = rows[idx]
                 numbers = [int(x) for x in re.findall(r"\[(\d+)\]", row["raw_response"])]
                 valid_citation += any(1 <= n <= len(row["evidence_ids"]) for n in numbers)
                 unsupported_number += any(n < 1 or n > len(row["evidence_ids"]) for n in numbers)
-                uncertainty += bool(re.search(r"Uncertainty:\s*(?!none\b)\S", row["raw_response"], re.I))
+                evidence_gap += bool(re.search(r"(?im)^Evidence gap:\s*(?!none\b)\S", row["raw_response"]))
             table[name].update({"has_valid_numbered_citation": valid_citation,
                                 "has_out_of_range_citation_number": unsupported_number,
-                                "declares_uncertainty": uncertainty})
+                                "declares_evidence_gap": evidence_gap})
     hit = {idx: bool(retrieval[idx]["gold_any"]) for idx in ids}
     answer_by_hit = {}
     for name in ("bm25_direct", "bm25_structured"):

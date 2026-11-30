@@ -1,0 +1,26 @@
+{
+  "n": 1377,
+  "correct": 1085,
+  "accuracy": 0.7879448075526507,
+  "invalid_or_missing": 0,
+  "label_counts": {
+    "Yes": 546,
+    "No": 831
+  },
+  "model_requested": [
+    "google/gemma-4-26B-A4B-it"
+  ],
+  "mode": [
+    "one_shot/gold/evidence_first"
+  ],
+  "yes_precision": 0.7591836734693878,
+  "yes_recall": 0.6813186813186813,
+  "yes_f1": 0.7181467181467183,
+  "balanced_accuracy": 0.7696605440287752,
+  "confusion": {
+    "tp": 372,
+    "tn": 713,
+    "fp": 118,
+    "fn_or_invalid_yes": 174
+  }
+}

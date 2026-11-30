@@ -1,0 +1,26 @@
+{
+  "n": 1377,
+  "correct": 922,
+  "accuracy": 0.6695715323166304,
+  "invalid_or_missing": 1,
+  "label_counts": {
+    "Yes": 546,
+    "No": 831
+  },
+  "model_requested": [
+    "google/gemma-4-26B-A4B-it"
+  ],
+  "mode": [
+    "iterative/bm25/structured"
+  ],
+  "yes_precision": 0.5690690690690691,
+  "yes_recall": 0.6941391941391941,
+  "yes_f1": 0.6254125412541254,
+  "balanced_accuracy": 0.6737843985136404,
+  "confusion": {
+    "tp": 379,
+    "tn": 543,
+    "fp": 287,
+    "fn_or_invalid_yes": 167
+  }
+}

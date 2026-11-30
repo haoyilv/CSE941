@@ -1,0 +1,133 @@
+{
+  "sample": "course-internal group-disjoint test split",
+  "conditions": {
+    "none_direct": {
+      "n": 1377,
+      "correct": 852,
+      "accuracy": 0.6187363834422658,
+      "invalid": 0,
+      "at_generation_cap": 0,
+      "mean_input_tokens": 100.12708787218591,
+      "mean_output_tokens": 5.0
+    },
+    "bm25_direct": {
+      "n": 1377,
+      "correct": 933,
+      "accuracy": 0.6775599128540305,
+      "invalid": 3,
+      "at_generation_cap": 3,
+      "mean_input_tokens": 1245.5170660856936,
+      "mean_output_tokens": 5.29121278140886
+    },
+    "gold_direct": {
+      "n": 1377,
+      "correct": 1098,
+      "accuracy": 0.7973856209150327,
+      "invalid": 0,
+      "at_generation_cap": 0,
+      "mean_input_tokens": 659.0203340595498,
+      "mean_output_tokens": 5.0
+    },
+    "bm25_structured": {
+      "n": 1377,
+      "correct": 917,
+      "accuracy": 0.6659404502541757,
+      "invalid": 0,
+      "at_generation_cap": 0,
+      "mean_input_tokens": 1390.5170660856936,
+      "mean_output_tokens": 163.4952795933188,
+      "has_valid_numbered_citation": 1300,
+      "has_out_of_range_citation_number": 0,
+      "declares_evidence_gap": 799
+    },
+    "gold_structured": {
+      "n": 1377,
+      "correct": 1065,
+      "accuracy": 0.7734204793028322,
+      "invalid": 0,
+      "at_generation_cap": 0,
+      "mean_input_tokens": 804.0203340595498,
+      "mean_output_tokens": 151.01670297748728,
+      "has_valid_numbered_citation": 1280,
+      "has_out_of_range_citation_number": 0,
+      "declares_evidence_gap": 308
+    }
+  },
+  "paired": {
+    "none_to_bm25_direct": {
+      "a_wrong_b_correct": 267,
+      "a_correct_b_wrong": 186,
+      "both_correct": 666,
+      "both_wrong": 258,
+      "net_gain": 81,
+      "accuracy_point_change": 5.882352941176471
+    },
+    "none_to_gold_direct": {
+      "a_wrong_b_correct": 324,
+      "a_correct_b_wrong": 78,
+      "both_correct": 774,
+      "both_wrong": 201,
+      "net_gain": 246,
+      "accuracy_point_change": 17.864923747276688
+    },
+    "bm25_to_gold_direct": {
+      "a_wrong_b_correct": 268,
+      "a_correct_b_wrong": 103,
+      "both_correct": 830,
+      "both_wrong": 176,
+      "net_gain": 165,
+      "accuracy_point_change": 11.982570806100219
+    },
+    "bm25_direct_to_structured": {
+      "a_wrong_b_correct": 67,
+      "a_correct_b_wrong": 83,
+      "both_correct": 850,
+      "both_wrong": 377,
+      "net_gain": -16,
+      "accuracy_point_change": -1.1619462599854757
+    },
+    "gold_direct_to_structured": {
+      "a_wrong_b_correct": 33,
+      "a_correct_b_wrong": 66,
+      "both_correct": 1032,
+      "both_wrong": 246,
+      "net_gain": -33,
+      "accuracy_point_change": -2.396514161220044
+    },
+    "bm25_structured_to_gold_structured": {
+      "a_wrong_b_correct": 244,
+      "a_correct_b_wrong": 96,
+      "both_correct": 821,
+      "both_wrong": 216,
+      "net_gain": 148,
+      "accuracy_point_change": 10.74800290486565
+    }
+  },
+  "bm25_answer_accuracy_by_gold_id_hit": {
+    "bm25_direct": {
+      "true": {
+        "n": 546,
+        "correct": 349,
+        "accuracy": 0.6391941391941391
+      },
+      "false": {
+        "n": 831,
+        "correct": 584,
+        "accuracy": 0.7027677496991577
+      }
+    },
+    "bm25_structured": {
+      "true": {
+        "n": 546,
+        "correct": 355,
+        "accuracy": 0.6501831501831502
+      },
+      "false": {
+        "n": 831,
+        "correct": 562,
+        "accuracy": 0.6762936221419976
+      }
+    }
+  },
+  "caveat": "Citation-number presence is a syntax check, not legal support verification. Gold evidence consists of complete released excerpts; BM25 evidence uses top ten passages, each capped to 400 characters."
+}

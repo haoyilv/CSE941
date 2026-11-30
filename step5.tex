@@ -1,0 +1,56 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.62in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{array}
+\usepackage{enumitem}
+\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=blue}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.18em}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.92}
+\setlist[itemize]{nosep,leftmargin=1.4em}
+\begin{document}
+\small
+\begin{center}
+{\Large\bfseries Step 5: Housing Statute QA Model Evaluation}\\[2pt]
+CSE 941 \quad 19 November 2026
+\end{center}
+
+\textbf{Task and data.} We answer binary questions about housing statutes across U.S. jurisdictions. Each example contains a jurisdiction, a question, a Yes/No answer, and annotated supporting statute excerpts. The public \href{https://huggingface.co/datasets/reglab/housing_qa}{HousingQA dataset} releases 6,853 annotated questions and a corpus of about 1.84 million statute passages. Because its question collection is released as an evaluation set, we made a \emph{course-internal} split by \texttt{question\_group}: 5,476 training and 1,377 test questions (seed 20261103). Related question templates stay on one side. Our test scores are not directly comparable with published benchmark scores.
+
+\textbf{Models and inputs.} The trained initial model uses a frozen instruction-tuned Gemma 4 26B A4B backbone. Its final-token hidden state is a 2,816-dimensional vector; a PyTorch linear Yes/No head is trained for 100 epochs with binary cross-entropy and AdamW (learning rate 0.01, weight decay 0.01). Vector standardization is fitted on training examples only. Gemma itself is not fine-tuned. We compare question-only input, the top ten same-jurisdiction BM25 passages (first 400 characters each), and all released annotated excerpts. The complete-annotation condition was checked for all 6,853 questions: its longest input was 6,083 tokens and \textbf{none was truncated} under an 8,192-token limit.
+
+We also evaluate Gemma as a \emph{direct answer model} on the same 1,377 test questions, with greedy decoding and no task-specific training. A direct prompt requests exactly \texttt{Final answer: Yes} or \texttt{Final answer: No}. A structured prompt requests the binary answer first, followed by a cited rule, application of conditions/exceptions, and any evidence gap. For an iterative retrieval condition, Gemma reads the first five BM25 passages, generates a targeted search query for a missing legal dependency, and we combine those five passages with five new same-jurisdiction BM25 results before answering. The one-shot and iterative final-answer conditions use the same structured prompt and 400-character passage cap.
+
+\textbf{Held-out test results.} Accuracy and Yes-class F1 are appropriate because the output is binary; malformed answers count as wrong. The majority-No test baseline is 60.3\%.
+
+\begin{center}
+\begin{tabular}{@{}p{3.55in}rrr@{}}
+\toprule
+Condition & Correct / 1,377 & Accuracy & Yes F1 \\
+\midrule
+Frozen Gemma vector + linear head: question only & 919 & 66.7\% & 52.5\% \\
+Frozen vector + head: one-shot BM25 evidence & 950 & 69.0\% & 58.7\% \\
+Frozen vector + head: complete annotated excerpts & 959 & 69.6\% & 60.2\% \\
+\midrule
+Direct Gemma: question only & 852 & 61.9\% & 59.3\% \\
+Direct Gemma: one-shot BM25 evidence & 933 & 67.8\% & 56.7\% \\
+Direct Gemma: complete annotated excerpts & \textbf{1,098} & \textbf{79.7\%} & \textbf{76.5\%} \\
+Structured Gemma: one-shot BM25 evidence & 917 & 66.6\% & 60.7\% \\
+Structured Gemma: complete annotated excerpts & 1,065 & 77.3\% & 75.5\% \\
+Structured Gemma: iterative BM25 evidence & 922 & 67.0\% & 62.5\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{What improved, and what did not.} Giving complete annotated excerpts to direct Gemma improves accuracy by 17.9 points over question-only input and by 12.0 points over one-shot BM25 evidence. This is an oracle-evidence diagnostic, not a deployable retrieval result. Structured prompting does not improve answer accuracy in this setup: it changes BM25 from 67.8\% to 66.6\% and complete annotations from 79.7\% to 77.3\%. It does produce explanations that can be inspected; a numbered citation in the output is only a syntactic check, not proof that the cited rule supports the answer.
+
+\textbf{Retrieval versus reasoning.} One-shot BM25 retrieves at least one annotated statute ID for 546/1,377 questions (39.7\%) and all annotated IDs for 227/1,377 (16.5\%). Iterative retrieval raises these to 660 (47.9\%) and 286 (20.8\%), respectively. Yet under the same structured answer prompt, accuracy increases only from 917/1,377 (66.6\%) to 922/1,377 (67.0\%): 69 questions become correct and 64 become wrong, a net gain of five (0.36 points). Thus the additional annotated-ID hits have not produced a substantial answer gain. Exact ID overlap is an imperfect evidence metric: annotations may include passages not decisive for a derived Yes/No question, and some relevant law may be unannotated.
+
+\textbf{Error analysis and next step.} A previous, separate 500-question run has a completed case-by-case manual review of 50 errors and ten correct answers. In that targeted sample, 27 errors were primarily reasoning/wording problems, three were clear missing-evidence cases, four used the wrong legal domain or action, and 16 had unresolved scope/label questions; four of ten correct answers had weak or flawed explanations. These are not population rates and are not the current 1,377-question results. A fresh 50-error/10-correct packet for the current structured runs has been generated for further adjudication. The next improvement should recover definitions, exceptions and cross-references more precisely, then verify that each intermediate conclusion is supported before answering or abstaining. The present results support a retrieval-coverage gain, \emph{not} a demonstrated multi-hop answer-accuracy gain.
+
+\textbf{Code and results:} \url{https://github.com/haoyilv/CSE941}. The repository contains the data reader, Slurm jobs, feature extraction, retrieval, answer generation, evaluation, per-question predictions, and summary files. The statute index and model weights are omitted because they are large and can be obtained from the public dataset and model release.
+\end{document}
